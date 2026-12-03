@@ -16,3 +16,6 @@ __pycache__/
 .DS_Store
 .vercel
 *.sb-*
+
+node_modules/
+_outreach/

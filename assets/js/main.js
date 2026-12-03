@@ -82,9 +82,9 @@
     tick(); setInterval(tick, 15000);
   }
 
-  /* ---------- Forms: sent by email through FormSubmit ----------
-     Without JS the form posts normally (FormSubmit shows its own thank-you page). With JS it
-     posts to the AJAX endpoint and shows the inline Sent / Not sent state. */
+  /* ---------- Forms: sent by email through Zoho Mail (api/contact.js) ----------
+     Without JS the form posts normally and api/contact.js answers with a short page. With JS it
+     posts in the background and shows the inline Sent / Not sent state. */
   d.querySelectorAll('form[data-send]').forEach(f => {
     const btn = f.querySelector('[type=submit]');
     f.addEventListener('submit', async e => {
@@ -94,29 +94,24 @@
       const lab = btn.querySelector('[data-label]') || btn, label = lab.textContent; btn.disabled = true; lab.textContent = 'Sending…';
       const data = {};   // a field ticked more than once (the help chips) goes as one comma-separated line
       for (const [k, v] of new FormData(f)) data[k] = k in data ? data[k] + ', ' + v : v;
-      // FormSubmit identifies a form by the page address in _url, and a new address (another page, a query
-      // string, the preview or the vercel.app host) can count as a new form that needs activating again.
-      // Every form reports one fixed address; the page it was really sent from goes in an ordinary field.
-      data._url = 'https://www.summitxstudio.com/contact';
       data['Sent from'] = location.host + location.pathname;
-      // sent as an ordinary form post (not JSON), so the browser needn't ask FormSubmit's permission
-      // first (that round trip alone took 10-15 s); given up on after 30 s so it never hangs
-      // FormSubmit can take a while (the first message to a new address triggers its activation email),
-      // so after 8 s the button says so, and it waits a full minute before giving up
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000), slow = setTimeout(() => { lab.textContent = 'Still sending…'; }, 8000);
+      data._t = Math.round(performance.now());   // a form sent within moments of the page opening is a bot
+      // api/contact.js sends it through Zoho Mail and usually answers within a few seconds; after 8 s the
+      // button says it is still going, and after 30 s it gives up
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000), slow = setTimeout(() => { lab.textContent = 'Still sending…'; }, 8000);
       let why = '';
       try {
-        const r = await fetch(f.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(data), signal: ctl.signal });
+        const r = await fetch(f.getAttribute('action'), { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(data), signal: ctl.signal });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || String(j.success) !== 'true') { why = j.message || ''; throw new Error(why || r.status); }
+        if (!r.ok || j.success !== true) { why = j.message || ''; throw new Error(why || r.status); }
         f.classList.add('is-sent');
         ga('event', 'generate_lead', { form: /review/i.test(f.dataset.subject || '') ? 'free_review' : 'enquiry' });
       } catch (err) {
-        if (err.name === 'AbortError') why = 'The form service took too long to answer, so it may still arrive. If you do not hear from us within a working day, please email us.';
+        if (err.name === 'AbortError') why = 'The form took too long to answer, so it may still arrive. If you do not hear from us within a working day, please email us.';
         const box = f.querySelector('.form__err');
         let p = box && box.querySelector('.form__why');
         if (box && !p) { p = d.createElement('p'); p.className = 'form__why'; box.append(p); }
-        if (p) p.textContent = why;   // e.g. FormSubmit's "This form needs Activation..." while it's being set up
+        if (p) p.textContent = why;   // api/contact.js says why, e.g. a mistyped email address
         f.classList.add('is-error');
       } finally { clearTimeout(timer); clearTimeout(slow); btn.disabled = false; lab.textContent = label; }
     });

@@ -895,7 +895,7 @@ def chapter_start():
     <div class="cta" data-reveal>
       {ihb('Start a conversation', 'contact.html', 'ihb--glass ihb--auto ihb--big')}
       {chip('Get a free website review', 'get-started.html#review')}
-      {chip('Email us', 'mailto:team@summitxstudio.com')}
+      {chip('Email us', 'mailto:vedh.shetty@summitxstudio.com')}
     </div>
 '''   # no 'Questions, answered' here (user removed it from Industries and Projects; the home page keeps its FAQ)
     # the lady with the laptop, her rock and the swallows, cut out onto the page's paper (like the AI Concierge)
@@ -966,7 +966,7 @@ def footer(above='bg'):
   <nav class="ftr__cols" aria-label="Footer">
     <div><p class="ftr__t">Services</p><a href="index.html#websites">Websites</a><a href="index.html#growth">Growth Marketing</a><a href="index.html#receptionists">AI Concierge</a><a href="index.html#more">WhatsApp Automation</a><a href="index.html#more">Custom Software</a></div>
     <div><p class="ftr__t">Studio</p><a href="industries.html">Industries</a><a href="projects.html">Projects</a><a href="studio.html">About</a><a href="contact.html">Get a quote</a></div>
-    <div><p class="ftr__t">Talk to us</p><a href="get-started.html">Get started</a><a href="contact.html">Contact</a><a href="mailto:team@summitxstudio.com">team@summitxstudio.com</a></div>
+    <div><p class="ftr__t">Talk to us</p><a href="get-started.html">Get started</a><a href="contact.html">Contact</a><a href="mailto:vedh.shetty@summitxstudio.com">vedh.shetty@summitxstudio.com</a></div>
     <div><p class="ftr__t">Worldwide</p><p class="ftr__note">Working with clients across time zones. Local time <span data-clock>--:--</span>.</p></div>
   </nav>
   <div class="ftr__base">
@@ -1224,14 +1224,14 @@ def talk_form(p='c'):
     """The enquiry form, written on an old parchment scroll: two wooden rollers with gilt finials
     and the sheet between them (ruled rows with floating uppercase labels, the kind of business,
     chips for what they need, an ink send bar). It unrolls as soon as it is on screen (data-unroll, main.js).
-    Posts to FormSubmit (main.js)."""
+    Posts to /api/contact, which sends it through Zoho Mail (main.js, api/contact.js)."""
     row = lambda fid, name, label, kind='text', extra='': (
         f'<div class="tf__row"><input id="{p}-{fid}" name="{name}" type="{kind}" placeholder=" "{extra}><label for="{p}-{fid}">{label}</label></div>')
     kinds = ''.join(f'<option>{k}</option>' for k in TALK_KINDS)
     chips = ''.join(f'<label class="tf__chip"><input type="checkbox" name="help" value="{h}"><span>{h}</span></label>' for h in TALK_HELP)
-    return f'''<form class="form tf" data-send data-subject="New enquiry from summitxstudio.com" action="https://formsubmit.co/vedh.shetty@summitxstudio.com" method="post" novalidate data-unroll>
+    return f'''<form class="form tf" data-send data-subject="New enquiry from summitxstudio.com" action="/api/contact" method="post" novalidate data-unroll>
       <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="form__trap">
-      <input type="hidden" name="_subject" value="New enquiry from summitxstudio.com"><input type="hidden" name="_cc" value="mishal@summitxstudio.com"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false">
+      <input type="hidden" name="form" value="enquiry">
       <span class="tf__rod" aria-hidden="true"></span>
       <div class="tf__sheet">
       <div class="tf__a">
@@ -1246,8 +1246,8 @@ def talk_form(p='c'):
       <div class="tf__row tf__row--area"><textarea id="{p}-msg" name="message" rows="4" placeholder=" "></textarea><label for="{p}-msg">Your message</label></div>
       </div>
       <button class="tf__send" type="submit"><span data-label>Send message</span>{ARROW}</button>
-      <div class="form__ok" role="status"><p class="fg__t">Sent</p><p class="fg__p">Thanks. We will reply within one working day. If it is urgent, email <a class="mail" href="mailto:team@summitxstudio.com">team@summitxstudio.com</a>.</p></div>
-      <div class="form__err" role="alert"><p class="fg__t">Not sent</p><p class="fg__p">Something went wrong on our side. Please email <a class="mail" href="mailto:team@summitxstudio.com">team@summitxstudio.com</a> and we will reply within one working day.</p></div>
+      <div class="form__ok" role="status"><p class="fg__t">Sent</p><p class="fg__p">Thanks. We will reply within one working day. If it is urgent, email <a class="mail" href="mailto:vedh.shetty@summitxstudio.com">vedh.shetty@summitxstudio.com</a>.</p></div>
+      <div class="form__err" role="alert"><p class="fg__t">Not sent</p><p class="fg__p">Something went wrong on our side. Please email <a class="mail" href="mailto:vedh.shetty@summitxstudio.com">vedh.shetty@summitxstudio.com</a> and we will reply within one working day.</p></div>
       </div>
       <span class="tf__rod tf__rod--end" aria-hidden="true"></span>
     </form>'''
@@ -1265,7 +1265,7 @@ CONTACT = f'''
     {talk_form('c')}
     <div class="talk__alt">
       <p class="talk__or">Prefer email?</p>
-      <p class="talk__mail">Write to <a class="mail" href="mailto:team@summitxstudio.com">team@summitxstudio.com</a>. We reply within one working day.</p>
+      <p class="talk__mail">Write to <a class="mail" href="mailto:vedh.shetty@summitxstudio.com">vedh.shetty@summitxstudio.com</a>. We reply within one working day.</p>
     </div>
   </div>
 </section>
@@ -1283,14 +1283,14 @@ GET_STARTED = simple_page('summit', 'A Renaissance figure on a mountain summit p
     <div id="review"></div>
     {sub_head('Not ready yet?')}
     {spot('Get a free review of your current website', 'Send us the link. We will reply with a short video or written note on what we would change and why. No pitch, no obligation.')}
-    <form class="form form--inline" data-send data-subject="Free website review request" action="https://formsubmit.co/vedh.shetty@summitxstudio.com" method="post" novalidate data-reveal>
+    <form class="form form--inline" data-send data-subject="Free website review request" action="/api/contact" method="post" novalidate data-reveal>
       <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="form__trap">
-      <input type="hidden" name="_subject" value="Free website review request"><input type="hidden" name="_cc" value="mishal@summitxstudio.com"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false">
+      <input type="hidden" name="form" value="review">
       <div class="field"><label class="label" for="rv-url">Your website</label><input id="rv-url" name="url" type="url" placeholder="https://" required inputmode="url"></div>
       <div class="field"><label class="label" for="rv-email">Where to send it</label><input id="rv-email" name="email" type="email" placeholder="you@company.com" required></div>
       <div class="form__actions"><button class="pill pill--dark" type="submit">Send me the review</button><span class="form__hint">Usually within two working days.</span></div>
       <div class="form__ok" role="status"><p class="fg__t">Sent</p><p class="fg__p">Thanks. Your review is on its way within two working days.</p></div>
-      <div class="form__err" role="alert"><p class="fg__t">Not sent</p><p class="fg__p">Something went wrong on our side. Please email <a class="mail" href="mailto:team@summitxstudio.com">team@summitxstudio.com</a> and we will reply within one working day.</p></div>
+      <div class="form__err" role="alert"><p class="fg__t">Not sent</p><p class="fg__p">Something went wrong on our side. Please email <a class="mail" href="mailto:vedh.shetty@summitxstudio.com">vedh.shetty@summitxstudio.com</a> and we will reply within one working day.</p></div>
     </form>'''))
 
 NOT_FOUND_CH = [('lost', 'Not found')]

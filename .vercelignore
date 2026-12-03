@@ -10,3 +10,5 @@ _build
 .DS_Store
 _archive
 design-files
+node_modules
+_outreach

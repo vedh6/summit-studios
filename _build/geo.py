@@ -15,7 +15,7 @@ import re
 from content import PROJECTS, SERVICES, INDUSTRIES, FAQ_ALL
 
 SITE = 'https://www.summitxstudio.com/'
-EMAIL = 'team@summitxstudio.com'
+EMAIL = 'vedh.shetty@summitxstudio.com'
 ORG = SITE + '#studio'
 WEBSITE = SITE + '#website'
 SUMMARY = ('Summit Studios is a small web design and development studio. We design and build custom websites for '

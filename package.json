@@ -1,0 +1,8 @@
+{
+  "name": "summit-studios-site",
+  "private": true,
+  "description": "A static site built by _build/build.py. The only server code is api/contact.js, which sends the forms through Zoho Mail.",
+  "dependencies": {
+    "nodemailer": "7.0.9"
+  }
+}
