@@ -6,7 +6,7 @@
 //   SMTP_USER   the Zoho mailbox that sends, default vedh.shetty@summitxstudio.com
 //   MAIL_TO     where enquiries go, default vedh.shetty@summitxstudio.com
 //   MAIL_CC     who gets a copy, default mishal@summitxstudio.com (set it to "none" for no copy)
-//   SMTP_HOST   default smtppro.zoho.in (Zoho India, mailboxes on your own domain)
+//   SMTP_HOST   default smtp.zoho.in (Zoho India, free plan; paid plans use smtppro.zoho.in, tried automatically)
 //
 // Recipients are fixed here and never read from the form, so nobody can use this to mail anyone else.
 // The only mail a visitor can make it send to an outside address is the short "we have your message"
@@ -17,7 +17,11 @@ const env = (k, d) => String(process.env[k] || d).trim();
 const USER = env('SMTP_USER', 'vedh.shetty@summitxstudio.com');
 const TO = env('MAIL_TO', 'vedh.shetty@summitxstudio.com');
 const CC = env('MAIL_CC', 'mishal@summitxstudio.com');
-const HOST = env('SMTP_HOST', 'smtppro.zoho.in');
+const HOST = env('SMTP_HOST', 'smtp.zoho.in');
+// Zoho sends free and paid accounts through different servers and answers the wrong one with
+// "554 5.7.8 Access Restricted". If that happens, try the other server, so a change of plan never breaks the form.
+const HOSTS = [...new Set([HOST, /^smtppro\./.test(HOST) ? HOST.replace(/^smtppro\./, 'smtp.') : HOST.replace(/^smtp\./, 'smtppro.')])];
+const restricted = err => /5\.7\.8|access restricted/i.test(String(err && err.message));
 const DRY = !!process.env.MAIL_DRY_RUN;   // local testing: build the emails, send nothing
 
 const FORMS = {
@@ -78,19 +82,26 @@ module.exports = async (req, res) => {
     fields.map(([k, v]) => `<tr><th align="left" valign="top" style="border-bottom:1px solid #e4e0d2;white-space:nowrap">${esc(k)}</th><td style="border-bottom:1px solid #e4e0d2">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>`;
 
   // one connection for both emails, closed before answering, so nothing is left open between visits
-  const mailer = DRY ? nodemailer.createTransport({ jsonTransport: true })
-    : nodemailer.createTransport({ host: HOST, port: 465, secure: true, pool: true, maxConnections: 1,
+  const connect = host => DRY ? nodemailer.createTransport({ jsonTransport: true })
+    : nodemailer.createTransport({ host, port: 465, secure: true, pool: true, maxConnections: 1,
         auth: { user: USER, pass: process.env.SMTP_PASS }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000 });
   const log = info => { if (DRY) console.log('[dry run] would send', info.message); };
-  try {
-    log(await mailer.sendMail({
-      from: { name: 'Summit Studios website', address: USER }, to: TO, cc: CC && CC !== 'none' ? CC : undefined,
-      replyTo: email, subject: FORMS[form].subject + (name ? ` from ${name}` : ''), text, html,
-    }));
-  } catch (err) {
-    console.error('contact: enquiry not sent', err && err.message);
-    mailer.close();
-    return done(502, false, 'The message could not be sent just now. Please email us instead.');
+  const enquiry = {
+    from: { name: 'Summit Studios website', address: USER }, to: TO, cc: CC && CC !== 'none' ? CC : undefined,
+    replyTo: email, subject: FORMS[form].subject + (name ? ` from ${name}` : ''), text, html,
+  };
+  let mailer;
+  for (const [i, host] of HOSTS.entries()) {
+    mailer = connect(host);
+    try {
+      log(await mailer.sendMail(enquiry));
+      break;
+    } catch (err) {
+      mailer.close();
+      if (!DRY && restricted(err) && i < HOSTS.length - 1) { console.warn(`contact: ${host} refused this account, trying ${HOSTS[i + 1]}`); continue; }
+      console.error('contact: enquiry not sent', err && err.message);
+      return done(502, false, 'The message could not be sent just now. Please email us instead.');
+    }
   }
   // the enquiry is safe; a failed "we have your message" reply must not turn that into an error
   try {
