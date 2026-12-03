@@ -6,7 +6,7 @@
 //   SMTP_USER   the Zoho mailbox that sends, default vedh.shetty@summitxstudio.com
 //   MAIL_TO     where enquiries go, default vedh.shetty@summitxstudio.com
 //   MAIL_CC     who gets a copy, default mishal@summitxstudio.com (set it to "none" for no copy)
-//   SMTP_HOST   default smtp.zoho.in (Zoho India, free plan; paid plans use smtppro.zoho.in, tried automatically)
+//   SMTP_HOST   default smtppro.zoho.in (Zoho India, paid plan; the free-plan server smtp.zoho.in is tried automatically)
 //
 // Recipients are fixed here and never read from the form, so nobody can use this to mail anyone else.
 // The only mail a visitor can make it send to an outside address is the short "we have your message"
@@ -17,7 +17,7 @@ const env = (k, d) => String(process.env[k] || d).trim();
 const USER = env('SMTP_USER', 'vedh.shetty@summitxstudio.com');
 const TO = env('MAIL_TO', 'vedh.shetty@summitxstudio.com');
 const CC = env('MAIL_CC', 'mishal@summitxstudio.com');
-const HOST = env('SMTP_HOST', 'smtp.zoho.in');
+const HOST = env('SMTP_HOST', 'smtppro.zoho.in');
 // Zoho sends free and paid accounts through different servers and answers the wrong one with
 // "554 5.7.8 Access Restricted". If that happens, try the other server, so a change of plan never breaks the form.
 const HOSTS = [...new Set([HOST, /^smtppro\./.test(HOST) ? HOST.replace(/^smtppro\./, 'smtp.') : HOST.replace(/^smtp\./, 'smtppro.')])];
